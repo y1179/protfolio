@@ -1,6 +1,9 @@
 import React from 'react'
 
-const Button = ({ className, size = "default", children }) => {
+const Button = ({ className, size = "default", children,
+  type = "button",
+  disabled = false,
+  onClick,}) => {
   const baseClasses = "relative overflow-hidden rounded-full font-medium transition-all active:scale-95";
 
   const sizeClasses = {
@@ -16,7 +19,12 @@ const Button = ({ className, size = "default", children }) => {
   const classes = `${baseClasses} ${sizeClasses[size]} ${className || defaultVariant}`;
 
   return (
-    <button className={classes}>
+    <button className={classes}
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+    
+    >
       <span className="relative z-10 flex items-center justify-center gap-2">
         {children}
       </span>
@@ -25,3 +33,4 @@ const Button = ({ className, size = "default", children }) => {
 };
 
 export default Button;
+

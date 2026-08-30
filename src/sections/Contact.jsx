@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 
 import Button from "../component/Button";
-import emailjs from "@emailjs/browser";
+
+const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+
 
 const contactInfo = [
   {
@@ -58,67 +60,87 @@ const Contact = () => {
     e.preventDefault();
 
     setIsLoading(true);
-    setSubmitStatus({ type: null, message: "" });
+    setSubmitStatus({
+      type: null,
+      message: "",
+    });
 
     try {
-      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
-      if (!serviceId || !templateId || !publicKey) {
-        throw new Error("EmailJS configuration is missing.");
+      if (
+        !WEB3FORMS_ACCESS_KEY ||
+        WEB3FORMS_ACCESS_KEY === "YOUR_ACTUAL_WEB3FORMS_KEY"
+      ) {
+        throw new Error("Web3Forms Access Key is not configured.");
       }
 
-      await emailjs.send(
-        serviceId,
-        templateId,
+      const formPayload = {
+        access_key: WEB3FORMS_ACCESS_KEY,
+        name: formData.name,
+        email: formData.email,
+        message: formData.message,
+        subject: `New Portfolio Contact Message from ${formData.name}`,
+        from_name: "Yas Patle Portfolio",
+        replyto: formData.email,
+        botcheck: "",
+      };
+
+      const response = await fetch(
+        "https://api.web3forms.com/submit",
         {
-          name: formData.name,
-          email: formData.email,
-          message: formData.message,
-        },
-        publicKey
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(formPayload),
+        }
       );
 
-      setSubmitStatus({
-        type: "success",
-        message: "Message sent successfully! I’ll get back to you soon.",
-      });
+      const result = await response.json();
 
-      setFormData({
-        name: "",
-        email: "",
-        message: "",
-      });
+      if (response.ok && result.success) {
+        setSubmitStatus({
+          type: "success",
+          message:
+            "Message sent successfully! I’ll get back to you soon.",
+        });
 
-    } catch (err) {
-      console.error("EmailJS Error:", err);
+        setFormData({
+          name: "",
+          email: "",
+          message: "",
+        });
+      } else {
+        throw new Error(
+          result.message || "Failed to send message."
+        );
+      }
+    } catch (error) {
+      console.error("Web3Forms Error:", error);
 
       setSubmitStatus({
         type: "error",
         message:
-          err.text || "Failed to send message. Please try again later.",
+          error.message ||
+          "Failed to send message. Please try again later.",
       });
-
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <section id="contact" className="py-10 relative overflow-hidden">
-
-      {/* Background Blur Effects */}
+    <section
+      id="contact"
+      className="py-10 relative overflow-hidden"
+    >
       <div className="absolute top-0 left-0 w-full h-full">
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
         <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-highlight/5 rounded-full blur-3xl" />
       </div>
 
       <div className="container mx-auto px-6 relative z-10">
-
-        {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-
           <span className="text-secondary-foreground text-sm font-medium tracking-wider uppercase animate-fade-in">
             Get In Touch
           </span>
@@ -131,19 +153,19 @@ const Contact = () => {
           </h2>
 
           <p className="text-muted-foreground animate-fade-in animation-delay-200">
-            I’m actively looking for full-time Software Developer opportunities
-            and exciting projects. Feel free to connect with me regarding
-            internships, full-time roles, freelance work, or collaborations.
+            I’m actively looking for full-time Software Developer
+            opportunities and exciting projects. Feel free to connect
+            with me regarding internships, full-time roles, freelance
+            work, or collaborations.
           </p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 max-w-5xl mx-auto">
-
-          {/* Contact Form */}
           <div className="glass p-8 rounded-3xl border border-primary/30 animate-fade-in animation-delay-300 self-start">
-            <form className="space-y-6" onSubmit={handleSubmit}>
-
-              {/* Name */}
+            <form
+              className="space-y-6"
+              onSubmit={handleSubmit}
+            >
               <div>
                 <label
                   htmlFor="name"
@@ -154,6 +176,7 @@ const Contact = () => {
 
                 <input
                   id="name"
+                  name="name"
                   type="text"
                   required
                   placeholder="Your name..."
@@ -168,7 +191,6 @@ const Contact = () => {
                 />
               </div>
 
-              {/* Email */}
               <div>
                 <label
                   htmlFor="email"
@@ -179,6 +201,7 @@ const Contact = () => {
 
                 <input
                   id="email"
+                  name="email"
                   type="email"
                   required
                   placeholder="your@email.com"
@@ -193,7 +216,6 @@ const Contact = () => {
                 />
               </div>
 
-              {/* Message */}
               <div>
                 <label
                   htmlFor="message"
@@ -204,6 +226,7 @@ const Contact = () => {
 
                 <textarea
                   id="message"
+                  name="message"
                   rows={5}
                   required
                   placeholder="Your message..."
@@ -218,7 +241,14 @@ const Contact = () => {
                 />
               </div>
 
-              {/* Submit Button */}
+              <input
+                type="checkbox"
+                name="botcheck"
+                className="hidden"
+                tabIndex="-1"
+                autoComplete="off"
+              />
+
               <Button
                 className="w-full flex items-center justify-center gap-2"
                 type="submit"
@@ -226,7 +256,9 @@ const Contact = () => {
                 disabled={isLoading}
               >
                 {isLoading ? (
-                  <>Sending...</>
+                  <>
+                    Sending...
+                  </>
                 ) : (
                   <>
                     Send Message
@@ -235,7 +267,6 @@ const Contact = () => {
                 )}
               </Button>
 
-              {/* Success/Error Message */}
               {submitStatus.type && (
                 <div
                   className={`flex items-center gap-3 p-4 rounded-xl ${
@@ -250,75 +281,74 @@ const Contact = () => {
                     <AlertCircle className="w-5 h-5 flex-shrink-0" />
                   )}
 
-                  <p className="text-sm">{submitStatus.message}</p>
+                  <p className="text-sm">
+                    {submitStatus.message}
+                  </p>
                 </div>
               )}
             </form>
           </div>
 
-          {/* Contact Info */}
           <div className="space-y-6 animate-fade-in animation-delay-400">
-
             <div className="glass rounded-3xl p-8">
-
               <h3 className="text-xl font-semibold mb-6">
                 Contact Information
               </h3>
 
               <div className="space-y-4">
-                {contactInfo.map((item, i) => (
-                  <a
-                    key={i}
-                    href={item.href}
-                    target={
-                      item.label === "LinkedIn"
-                        ? "_blank"
-                        : undefined
-                    }
-                    rel={
-                      item.label === "LinkedIn"
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="flex items-center gap-4 p-4 rounded-xl hover:bg-surface transition-colors group"
-                  >
+                {contactInfo.map((item, i) => {
+                  const Icon = item.icon;
 
-                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                      <item.icon className="w-5 h-5 text-primary" />
-                    </div>
-
-                    <div>
-                      <div className="text-sm text-muted-foreground">
-                        {item.label}
+                  return (
+                    <a
+                      key={i}
+                      href={item.href}
+                      target={
+                        item.label === "LinkedIn"
+                          ? "_blank"
+                          : undefined
+                      }
+                      rel={
+                        item.label === "LinkedIn"
+                          ? "noopener noreferrer"
+                          : undefined
+                      }
+                      className="flex items-center gap-4 p-4 rounded-xl hover:bg-surface transition-colors group"
+                    >
+                      <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                        <Icon className="w-5 h-5 text-primary" />
                       </div>
 
-                      <div className="font-medium">
-                        {item.value}
-                      </div>
-                    </div>
+                      <div>
+                        <div className="text-sm text-muted-foreground">
+                          {item.label}
+                        </div>
 
-                  </a>
-                ))}
+                        <div className="font-medium">
+                          {item.value}
+                        </div>
+                      </div>
+                    </a>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Availability Card */}
             <div className="glass rounded-3xl p-8 border border-primary/30">
-
               <div className="flex items-center gap-3 mb-4">
                 <span className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+
                 <span className="font-medium">
                   Available for Opportunities
                 </span>
               </div>
 
               <p className="text-muted-foreground text-sm">
-                I’m currently seeking entry-level Software Developer and Full
-                Stack Developer opportunities. Open to internships, freelance
-                projects, and full-time roles.
+                I’m currently seeking entry-level Software Developer
+                and Full Stack Developer opportunities. Open to
+                internships, freelance projects, and full-time roles.
               </p>
             </div>
-
           </div>
         </div>
       </div>

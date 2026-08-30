@@ -117,8 +117,8 @@ const Hero = () => {
                 </Button>
               </a>
               <a
-                href="/yaspatle_sstc__.pdf"
-                download="yaspatle_sstc__.pdf"
+                href="/YasPatle_SSTC_Resume.pdf"
+                download="YasPatle_SSTC_Resume.pdf"
               >
                 <AnimatedBorderButton>
                   <Download className="w-5 h-5" />
